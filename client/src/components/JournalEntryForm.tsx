@@ -7,6 +7,7 @@ import DatePicker from "./DatePicker";
 import HabitTrackerForm from "./HabitTrackerForm";
 import EmojiSelector from "./EmojiSelector";
 import HabitWarnings from "./HabitWarnings";
+import OverwriteConfirmDialog from "./OverwriteConfirmDialog";
 import type { HabitDefinition, JournalEntry } from "@shared/schema";
 
 
@@ -35,6 +36,14 @@ export default function JournalEntryForm({
   const [selectedEmoji, setSelectedEmoji] = useState(initialEmoji);
   const [habitValues, setHabitValues] = useState<Record<string, string>>(initialHabitValues);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showOverwriteDialog, setShowOverwriteDialog] = useState(false);
+  const [pendingEntry, setPendingEntry] = useState<{
+    date: string;
+    content: string;
+    emoji?: string;
+    habitValues: Record<string, string>;
+  } | null>(null);
+  const [capturedExistingEntry, setCapturedExistingEntry] = useState<JournalEntry | null>(null);
 
   const handleSubmit = async () => {
     if (!journalContent.trim()) {
@@ -42,19 +51,66 @@ export default function JournalEntryForm({
       return;
     }
 
+    const newEntry = {
+      date: selectedDate,
+      content: journalContent,
+      emoji: selectedEmoji,
+      habitValues
+    };
+
+    // Check if entry already exists for this date
+    const existingEntry = entries.find(e => e.date === selectedDate);
+    
+    if (existingEntry) {
+      // Entry exists, capture existing entry and show confirmation dialog
+      setCapturedExistingEntry(existingEntry);
+      setPendingEntry(newEntry);
+      setShowOverwriteDialog(true);
+      return;
+    }
+
+    // No existing entry, proceed with submission
+    await submitEntry(newEntry);
+  };
+
+  const submitEntry = async (entryData: {
+    date: string;
+    content: string;
+    emoji?: string;
+    habitValues: Record<string, string>;
+  }) => {
     setIsSubmitting(true);
     try {
-      await onSubmit({
-        date: selectedDate,
-        content: journalContent,
-        emoji: selectedEmoji,
-        habitValues
-      });
+      await onSubmit(entryData);
       console.log("Journal entry submitted successfully");
     } catch (error) {
       console.error("Failed to submit journal entry:", error);
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleConfirmOverwrite = async () => {
+    if (pendingEntry) {
+      setShowOverwriteDialog(false);
+      await submitEntry(pendingEntry);
+      setPendingEntry(null);
+      setCapturedExistingEntry(null);
+    }
+  };
+
+  const handleCancelOverwrite = () => {
+    setShowOverwriteDialog(false);
+    setPendingEntry(null);
+    setCapturedExistingEntry(null);
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    setShowOverwriteDialog(open);
+    if (!open) {
+      // Clean up state when dialog is closed
+      setPendingEntry(null);
+      setCapturedExistingEntry(null);
     }
   };
 
@@ -115,6 +171,19 @@ export default function JournalEntryForm({
       >
         {isSubmitting ? "Saving..." : "Save Entry"}
       </Button>
+
+      {/* Overwrite Confirmation Dialog */}
+      {pendingEntry && capturedExistingEntry && (
+        <OverwriteConfirmDialog
+          open={showOverwriteDialog}
+          onOpenChange={handleDialogOpenChange}
+          existingEntry={capturedExistingEntry}
+          newEntry={pendingEntry}
+          habits={habits}
+          onConfirm={handleConfirmOverwrite}
+          onCancel={handleCancelOverwrite}
+        />
+      )}
     </div>
   );
 }
