@@ -41,7 +41,7 @@ function JournalApp() {
     queryFn: async () => {
       const response = await fetch("/api/habits");
       if (!response.ok) throw new Error("Failed to fetch habits");
-      return response.json() as HabitDefinition[];
+      return response.json();
     }
   });
 
@@ -122,7 +122,7 @@ function JournalApp() {
       // Update existing entry
       setEntries(prev => prev.map((entry, index) => 
         index === existingEntryIndex 
-          ? { ...entry, content: entryData.content, emoji: entryData.emoji, habitValues: entryData.habitValues }
+          ? { ...entry, content: entryData.content, emoji: entryData.emoji || null, habitValues: entryData.habitValues }
           : entry
       ));
     } else {
