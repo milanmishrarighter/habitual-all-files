@@ -13,17 +13,25 @@ import FinesWarningsView from "./components/FinesWarningsView";
 import SettingsView from "./components/SettingsView";
 import ChartsView from "./components/ChartsView";
 
+type TrackingRequirement = {
+  value: string;
+  period: "weekly" | "monthly" | "yearly";
+  frequency: number;
+  description?: string;
+};
+
 type HabitDefinition = {
   id: string;
   name: string;
   possibleValues: string[];
-  weeklyRequirement: string;
+  trackingRequirements: TrackingRequirement[];
 };
 
 type JournalEntry = {
   id: string;
   date: string;
   content: string;
+  emoji?: string;
   habitValues: Record<string, string>;
 };
 
@@ -53,19 +61,26 @@ function JournalApp() {
       id: "1",
       name: "Exercise",
       possibleValues: ["Yes", "No", "Minimal"],
-      weeklyRequirement: "5"
+      trackingRequirements: [
+        { value: "Yes", period: "weekly", frequency: 5 }
+      ]
     },
     {
       id: "2", 
       name: "Reading",
       possibleValues: ["Yes", "No", "Minimal", "Bare minimum"],
-      weeklyRequirement: "7"
+      trackingRequirements: [
+        { value: "Yes", period: "weekly", frequency: 7 },
+        { value: "Bare minimum", period: "monthly", frequency: 4 }
+      ]
     },
     {
       id: "3",
       name: "Meditation",
       possibleValues: ["Yes", "No", "Partial"],
-      weeklyRequirement: "4"
+      trackingRequirements: [
+        { value: "Yes", period: "weekly", frequency: 4 }
+      ]
     }
   ]);
 
@@ -74,6 +89,7 @@ function JournalApp() {
       id: "1",
       date: new Date(Date.now() - 86400000 * 1).toISOString().split('T')[0],
       content: "Had a great day today! Went for a morning run and felt energized throughout the day. Read a fascinating chapter about productivity habits. Looking forward to implementing some new strategies tomorrow.",
+      emoji: "😊",
       habitValues: {
         "Exercise": "Yes",
         "Reading": "Yes",
@@ -84,6 +100,7 @@ function JournalApp() {
       id: "2",
       date: new Date(Date.now() - 86400000 * 2).toISOString().split('T')[0],
       content: "Feeling a bit overwhelmed with work tasks. Managed to squeeze in some reading during lunch break but skipped my usual workout. Need to better organize my schedule.",
+      emoji: "😔",
       habitValues: {
         "Exercise": "No",
         "Reading": "Minimal",
@@ -100,7 +117,7 @@ function JournalApp() {
     { id: "charts", label: "Charts", icon: "📈" },
   ];
 
-  const handleSubmitEntry = async (entryData: { date: string; content: string; habitValues: Record<string, string> }) => {
+  const handleSubmitEntry = async (entryData: { date: string; content: string; emoji?: string; habitValues: Record<string, string> }) => {
     // Simulate API call delay
     await new Promise(resolve => setTimeout(resolve, 500));
     
@@ -110,7 +127,7 @@ function JournalApp() {
       // Update existing entry
       setEntries(prev => prev.map((entry, index) => 
         index === existingEntryIndex 
-          ? { ...entry, content: entryData.content, habitValues: entryData.habitValues }
+          ? { ...entry, content: entryData.content, emoji: entryData.emoji, habitValues: entryData.habitValues }
           : entry
       ));
     } else {
@@ -119,6 +136,7 @@ function JournalApp() {
         id: Date.now().toString(),
         date: entryData.date,
         content: entryData.content,
+        emoji: entryData.emoji,
         habitValues: entryData.habitValues
       };
       setEntries(prev => [newEntry, ...prev].sort((a, b) => b.date.localeCompare(a.date)));
@@ -174,8 +192,10 @@ function JournalApp() {
             selectedDate={selectedDate}
             onDateChange={setSelectedDate}
             habits={habits}
+            entries={entries}
             onSubmit={handleSubmitEntry}
             initialContent={currentEntry?.content || ""}
+            initialEmoji={currentEntry?.emoji || ""}
             initialHabitValues={currentEntry?.habitValues || {}}
           />
         );

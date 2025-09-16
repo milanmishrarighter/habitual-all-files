@@ -28,12 +28,14 @@ export default function JournalEntryFormExample() {
         setSelectedDate(date);
       }}
       habits={habits}
+      entries={[]}
       onSubmit={(entry) => {
         console.log("Submitting journal entry:", entry);
         // Simulate async submission
         return new Promise(resolve => setTimeout(resolve, 1000));
       }}
       initialContent=""
+      initialEmoji=""
       initialHabitValues={{}}
     />
   );

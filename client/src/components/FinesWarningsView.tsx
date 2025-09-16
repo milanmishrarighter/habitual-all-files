@@ -3,17 +3,25 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Progress } from "@/components/ui/progress";
 
+type TrackingRequirement = {
+  value: string;
+  period: "weekly" | "monthly" | "yearly";
+  frequency: number;
+  description?: string;
+};
+
 type HabitDefinition = {
   id: string;
   name: string;
   possibleValues: string[];
-  weeklyRequirement: string;
+  trackingRequirements: TrackingRequirement[];
 };
 
 type JournalEntry = {
   id: string;
   date: string;
   content: string;
+  emoji?: string;
   habitValues: Record<string, string>;
 };
 
@@ -31,40 +39,57 @@ type FinesWarningsViewProps = {
 };
 
 export default function FinesWarningsView({ habits, entries }: FinesWarningsViewProps) {
-  const getWeeklyHabitStatus = (): WeeklyHabitStatus[] => {
+  const getFlexibleHabitStatus = (): WeeklyHabitStatus[] => {
     const today = new Date();
-    const startOfWeek = new Date(today);
-    startOfWeek.setDate(today.getDate() - today.getDay()); // Start on Sunday
+    const allStatuses: WeeklyHabitStatus[] = [];
     
-    return habits.map(habit => {
-      const weeklyEntries = entries.filter(entry => {
-        const entryDate = new Date(entry.date);
-        return entryDate >= startOfWeek && entryDate <= today;
+    habits.forEach(habit => {
+      habit.trackingRequirements.forEach(req => {
+        let startDate: Date;
+        let periodName: string;
+        
+        if (req.period === "weekly") {
+          startDate = new Date(today);
+          startDate.setDate(today.getDate() - today.getDay()); // Start on Sunday
+          periodName = "weekly";
+        } else if (req.period === "monthly") {
+          startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+          periodName = "monthly";
+        } else {
+          startDate = new Date(today.getFullYear(), 0, 1);
+          periodName = "yearly";
+        }
+
+        const periodEntries = entries.filter(entry => {
+          const entryDate = new Date(entry.date);
+          return entryDate >= startDate && entryDate <= today;
+        });
+
+        const completedCount = periodEntries.filter(entry => {
+          const value = entry.habitValues[habit.name];
+          return value === req.value;
+        }).length;
+
+        const percentage = (completedCount / req.frequency) * 100;
+        
+        let status: "on-track" | "behind" | "missed" = "on-track";
+        if (percentage < 50) status = "missed";
+        else if (percentage < 80) status = "behind";
+
+        allStatuses.push({
+          habitName: `${habit.name} (${req.value} ${periodName})`,
+          completed: completedCount,
+          required: req.frequency,
+          percentage: Math.min(percentage, 100),
+          status
+        });
       });
-
-      const completedCount = weeklyEntries.filter(entry => {
-        const value = entry.habitValues[habit.name];
-        return value && (value.toLowerCase().includes('yes') || value.toLowerCase().includes('completed'));
-      }).length;
-
-      const required = parseInt(habit.weeklyRequirement);
-      const percentage = (completedCount / required) * 100;
-      
-      let status: "on-track" | "behind" | "missed" = "on-track";
-      if (percentage < 50) status = "missed";
-      else if (percentage < 80) status = "behind";
-
-      return {
-        habitName: habit.name,
-        completed: completedCount,
-        required,
-        percentage: Math.min(percentage, 100),
-        status
-      };
     });
+    
+    return allStatuses;
   };
 
-  const weeklyStatus = getWeeklyHabitStatus();
+  const weeklyStatus = getFlexibleHabitStatus();
   const missedHabits = weeklyStatus.filter(h => h.status === "missed");
   const behindHabits = weeklyStatus.filter(h => h.status === "behind");
   const onTrackHabits = weeklyStatus.filter(h => h.status === "on-track");

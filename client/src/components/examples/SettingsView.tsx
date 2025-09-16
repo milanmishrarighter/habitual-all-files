@@ -8,13 +8,18 @@ export default function SettingsViewExample() {
       id: "1",
       name: "Exercise", 
       possibleValues: ["Yes", "No", "Minimal"],
-      weeklyRequirement: "5"
+      trackingRequirements: [
+        { value: "Yes", period: "weekly" as const, frequency: 5 }
+      ]
     },
     {
       id: "2", 
       name: "Reading",
       possibleValues: ["Yes", "No", "Minimal", "Bare minimum"],
-      weeklyRequirement: "7"
+      trackingRequirements: [
+        { value: "Yes", period: "weekly" as const, frequency: 7 },
+        { value: "Bare minimum", period: "monthly" as const, frequency: 4 }
+      ]
     }
   ]);
 
