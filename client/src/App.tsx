@@ -20,11 +20,33 @@ type TrackingRequirement = {
   description?: string;
 };
 
+type OOCConfig = {
+  enabled: boolean;
+  allowance?: {
+    weekly?: number;
+    monthly?: number;
+    yearly?: number;
+  };
+};
+
+type YearlyGoal = {
+  target: number;
+  positiveValues: string[];
+};
+
+type FineConfig = {
+  basis: "weekly" | "yearly";
+  amount: number;
+};
+
 type HabitDefinition = {
   id: string;
   name: string;
   possibleValues: string[];
   trackingRequirements: TrackingRequirement[];
+  oocConfig: OOCConfig;
+  yearlyGoal?: YearlyGoal;
+  fine?: FineConfig;
 };
 
 type JournalEntry = {
@@ -63,7 +85,19 @@ function JournalApp() {
       possibleValues: ["Yes", "No", "Minimal"],
       trackingRequirements: [
         { value: "Yes", period: "weekly", frequency: 5 }
-      ]
+      ],
+      oocConfig: { 
+        enabled: true, 
+        allowance: { weekly: 1, monthly: 3, yearly: 15 }
+      },
+      yearlyGoal: {
+        target: 260,
+        positiveValues: ["Yes", "Minimal"]
+      },
+      fine: {
+        basis: "weekly",
+        amount: 100
+      }
     },
     {
       id: "2", 
@@ -72,7 +106,19 @@ function JournalApp() {
       trackingRequirements: [
         { value: "Yes", period: "weekly", frequency: 7 },
         { value: "Bare minimum", period: "monthly", frequency: 4 }
-      ]
+      ],
+      oocConfig: { 
+        enabled: true, 
+        allowance: { weekly: 2, monthly: 5, yearly: 20 }
+      },
+      yearlyGoal: {
+        target: 300,
+        positiveValues: ["Yes", "Minimal", "Bare minimum"]
+      },
+      fine: {
+        basis: "weekly",
+        amount: 50
+      }
     },
     {
       id: "3",
@@ -80,7 +126,12 @@ function JournalApp() {
       possibleValues: ["Yes", "No", "Partial"],
       trackingRequirements: [
         { value: "Yes", period: "weekly", frequency: 4 }
-      ]
+      ],
+      oocConfig: { enabled: false },
+      fine: {
+        basis: "weekly", 
+        amount: 75
+      }
     }
   ]);
 

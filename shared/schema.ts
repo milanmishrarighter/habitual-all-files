@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, date, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, date, jsonb, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -45,11 +45,17 @@ export const insertHabitDefinitionSchema = createInsertSchema(habitDefinitions).
 
 export const updateHabitDefinitionSchema = createInsertSchema(habitDefinitions);
 
-export const insertFinesPaymentSchema = createInsertSchema(finesPayments).omit({
+export const insertFinesPaymentSchema = createInsertSchema(finesPayments, {
+  period: z.enum(["weekly", "yearly"]),
+  status: z.enum(["paid", "unpaid"]),
+}).omit({
   id: true,
 });
 
-export const updateFinesPaymentSchema = createInsertSchema(finesPayments);
+export const updateFinesPaymentSchema = createInsertSchema(finesPayments, {
+  period: z.enum(["weekly", "yearly"]),
+  status: z.enum(["paid", "unpaid"]),
+});
 
 // Tracking requirement type for flexible habit monitoring
 export type TrackingRequirement = {

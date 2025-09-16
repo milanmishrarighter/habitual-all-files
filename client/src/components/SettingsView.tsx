@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 
 type TrackingRequirement = {
   value: string;
@@ -14,11 +16,33 @@ type TrackingRequirement = {
   description?: string;
 };
 
+type OOCConfig = {
+  enabled: boolean;
+  allowance?: {
+    weekly?: number;
+    monthly?: number;
+    yearly?: number;
+  };
+};
+
+type YearlyGoal = {
+  target: number;
+  positiveValues: string[];
+};
+
+type FineConfig = {
+  basis: "weekly" | "yearly";
+  amount: number;
+};
+
 type HabitDefinition = {
   id: string;
   name: string;
   possibleValues: string[];
   trackingRequirements: TrackingRequirement[];
+  oocConfig: OOCConfig;
+  yearlyGoal?: YearlyGoal;
+  fine?: FineConfig;
 };
 
 type SettingsViewProps = {
@@ -32,7 +56,10 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
   const [newHabit, setNewHabit] = useState({
     name: "",
     possibleValues: ["Yes", "No"],
-    trackingRequirements: [] as TrackingRequirement[]
+    trackingRequirements: [] as TrackingRequirement[],
+    oocConfig: { enabled: false } as OOCConfig,
+    yearlyGoal: undefined as YearlyGoal | undefined,
+    fine: undefined as FineConfig | undefined
   });
   const [editingHabit, setEditingHabit] = useState<HabitDefinition | null>(null);
   const [newValue, setNewValue] = useState("");
@@ -47,6 +74,9 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
     frequency: 1,
     description: ""
   });
+  
+  const [showYearlyGoal, setShowYearlyGoal] = useState(false);
+  const [showFine, setShowFine] = useState(false);
 
   const handleAddHabit = () => {
     if (!newHabit.name.trim()) {
@@ -62,14 +92,22 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
     onAddHabit({
       name: newHabit.name.trim(),
       possibleValues: newHabit.possibleValues,
-      trackingRequirements: newHabit.trackingRequirements
+      trackingRequirements: newHabit.trackingRequirements,
+      oocConfig: newHabit.oocConfig,
+      yearlyGoal: showYearlyGoal && newHabit.yearlyGoal?.target ? newHabit.yearlyGoal : undefined,
+      fine: showFine && newHabit.fine?.amount ? newHabit.fine : undefined
     });
 
     setNewHabit({
       name: "",
       possibleValues: ["Yes", "No"],
-      trackingRequirements: []
+      trackingRequirements: [],
+      oocConfig: { enabled: false },
+      yearlyGoal: undefined,
+      fine: undefined
     });
+    setShowYearlyGoal(false);
+    setShowFine(false);
   };
 
   const addValueToNewHabit = () => {
@@ -184,6 +222,227 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
           </div>
 
           <div className="space-y-4">
+            <Separator />
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="ooc-enabled">Out of Control Miss</Label>
+                <Switch
+                  id="ooc-enabled"
+                  checked={newHabit.oocConfig.enabled}
+                  onCheckedChange={(checked) => setNewHabit(prev => ({
+                    ...prev,
+                    oocConfig: { ...prev.oocConfig, enabled: checked }
+                  }))}
+                  data-testid="switch-ooc-enabled"
+                />
+              </div>
+              
+              {newHabit.oocConfig.enabled && (
+                <div className="space-y-3 p-4 border rounded-md">
+                  <p className="text-sm text-muted-foreground">
+                    Configure allowances for out-of-control misses (sickness, emergencies, etc.)
+                  </p>
+                  <div className="grid grid-cols-3 gap-3">
+                    <div>
+                      <Label htmlFor="ooc-weekly">Weekly Allowance</Label>
+                      <Input
+                        id="ooc-weekly"
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={newHabit.oocConfig.allowance?.weekly || ""}
+                        onChange={(e) => setNewHabit(prev => ({
+                          ...prev,
+                          oocConfig: {
+                            ...prev.oocConfig,
+                            allowance: {
+                              ...prev.oocConfig.allowance,
+                              weekly: parseInt(e.target.value) || undefined
+                            }
+                          }
+                        }))}
+                        data-testid="input-ooc-weekly"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="ooc-monthly">Monthly Allowance</Label>
+                      <Input
+                        id="ooc-monthly"
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={newHabit.oocConfig.allowance?.monthly || ""}
+                        onChange={(e) => setNewHabit(prev => ({
+                          ...prev,
+                          oocConfig: {
+                            ...prev.oocConfig,
+                            allowance: {
+                              ...prev.oocConfig.allowance,
+                              monthly: parseInt(e.target.value) || undefined
+                            }
+                          }
+                        }))}
+                        data-testid="input-ooc-monthly"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="ooc-yearly">Yearly Allowance</Label>
+                      <Input
+                        id="ooc-yearly"
+                        type="number"
+                        min="0"
+                        placeholder="0"
+                        value={newHabit.oocConfig.allowance?.yearly || ""}
+                        onChange={(e) => setNewHabit(prev => ({
+                          ...prev,
+                          oocConfig: {
+                            ...prev.oocConfig,
+                            allowance: {
+                              ...prev.oocConfig.allowance,
+                              yearly: parseInt(e.target.value) || undefined
+                            }
+                          }
+                        }))}
+                        data-testid="input-ooc-yearly"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <Separator />
+            
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="yearly-goal-enabled">Yearly Goal</Label>
+                <Switch
+                  id="yearly-goal-enabled"
+                  checked={showYearlyGoal}
+                  onCheckedChange={setShowYearlyGoal}
+                  data-testid="switch-yearly-goal-enabled"
+                />
+              </div>
+              
+              {showYearlyGoal && (
+                <div className="space-y-3 p-4 border rounded-md">
+                  <div>
+                    <Label htmlFor="yearly-target">Yearly Target</Label>
+                    <Input
+                      id="yearly-target"
+                      type="number"
+                      min="1"
+                      placeholder="365"
+                      value={newHabit.yearlyGoal?.target || ""}
+                      onChange={(e) => setNewHabit(prev => ({
+                        ...prev,
+                        yearlyGoal: {
+                          target: parseInt(e.target.value) || 1,
+                          positiveValues: prev.yearlyGoal?.positiveValues || []
+                        }
+                      }))}
+                      data-testid="input-yearly-target"
+                    />
+                    <p className="text-xs text-muted-foreground">How many positive days per year</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Positive Values</Label>
+                    <div className="flex flex-wrap gap-2 mt-2">
+                      {newHabit.possibleValues.map(value => (
+                        <div key={value} className="flex items-center space-x-2">
+                          <input
+                            type="checkbox"
+                            id={`positive-${value}`}
+                            checked={newHabit.yearlyGoal?.positiveValues.includes(value) || false}
+                            onChange={(e) => {
+                              const positiveValues = newHabit.yearlyGoal?.positiveValues || [];
+                              const updatedValues = e.target.checked
+                                ? [...positiveValues, value]
+                                : positiveValues.filter(v => v !== value);
+                              
+                              setNewHabit(prev => ({
+                                ...prev,
+                                yearlyGoal: {
+                                  target: prev.yearlyGoal?.target || 1,
+                                  positiveValues: updatedValues
+                                }
+                              }));
+                            }}
+                            data-testid={`checkbox-positive-${value}`}
+                          />
+                          <Label htmlFor={`positive-${value}`} className="text-sm">{value}</Label>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">Select which values count as positive</p>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <Separator />
+            
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="fine-enabled">Fine Amount</Label>
+                <Switch
+                  id="fine-enabled"
+                  checked={showFine}
+                  onCheckedChange={setShowFine}
+                  data-testid="switch-fine-enabled"
+                />
+              </div>
+              
+              {showFine && (
+                <div className="space-y-3 p-4 border rounded-md">
+                  <div>
+                    <Label htmlFor="fine-amount">Amount (₹)</Label>
+                    <Input
+                      id="fine-amount"
+                      type="number"
+                      min="1"
+                      placeholder="100"
+                      value={newHabit.fine?.amount || ""}
+                      onChange={(e) => setNewHabit(prev => ({
+                        ...prev,
+                        fine: {
+                          amount: parseInt(e.target.value) || 1,
+                          basis: prev.fine?.basis || "weekly"
+                        }
+                      }))}
+                      data-testid="input-fine-amount"
+                    />
+                  </div>
+                  
+                  <div>
+                    <Label htmlFor="fine-basis">Fine Basis</Label>
+                    <Select 
+                      value={newHabit.fine?.basis || "weekly"} 
+                      onValueChange={(basis: "weekly" | "yearly") => setNewHabit(prev => ({
+                        ...prev,
+                        fine: {
+                          amount: prev.fine?.amount || 1,
+                          basis
+                        }
+                      }))}
+                    >
+                      <SelectTrigger data-testid="select-fine-basis">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="weekly">Per Week</SelectItem>
+                        <SelectItem value="yearly">Per Year</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">When to apply the fine</p>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <Separator />
+            
             <Label>Tracking Requirements</Label>
             <div className="space-y-2 p-4 border rounded-md">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
@@ -329,6 +588,24 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
                         ))}
                         {habit.trackingRequirements.length === 0 && (
                           <p className="text-xs text-warning">No tracking requirements set</p>
+                        )}
+                        
+                        {habit.oocConfig.enabled && (
+                          <p className="text-xs text-muted-foreground">
+                            Out of Control: {habit.oocConfig.allowance?.weekly || 0} weekly, {habit.oocConfig.allowance?.monthly || 0} monthly, {habit.oocConfig.allowance?.yearly || 0} yearly
+                          </p>
+                        )}
+                        
+                        {habit.yearlyGoal && (
+                          <p className="text-xs text-muted-foreground">
+                            Yearly Goal: {habit.yearlyGoal.target} positive days ({habit.yearlyGoal.positiveValues.join(', ')})
+                          </p>
+                        )}
+                        
+                        {habit.fine && (
+                          <p className="text-xs text-muted-foreground">
+                            Fine: ₹{habit.fine.amount} per {habit.fine.basis}
+                          </p>
                         )}
                       </div>
                     </div>

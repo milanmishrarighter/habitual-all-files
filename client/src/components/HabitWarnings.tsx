@@ -42,6 +42,7 @@ export default function HabitWarnings({ habits, entries }: HabitWarningsProps) {
     const warnings: HabitWarning[] = [];
 
     habits.forEach(habit => {
+      if (!habit.trackingRequirements) return;
       habit.trackingRequirements.forEach(req => {
         let startDate: Date;
         let periodName: string;
