@@ -1,9 +1,9 @@
 import { useState, useEffect } from "react";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery, useMutation } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
-import { queryClient } from "./lib/queryClient";
+import { queryClient, apiRequest } from "./lib/queryClient";
 import { ThemeProvider, useTheme } from "./components/ThemeProvider";
 
 import TabNavigation from "./components/TabNavigation";
@@ -35,68 +35,53 @@ function JournalApp() {
   const [activeTab, setActiveTab] = useState("entry");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   
-  // Mock data - todo: remove mock functionality
-  const [habits, setHabits] = useState<HabitDefinition[]>([
-    {
-      id: "1",
-      name: "Exercise",
-      possibleValues: ["Yes", "No", "Minimal"],
-      trackingRequirements: [
-        { value: "Yes", period: "weekly", frequency: 5 }
-      ],
-      oocConfig: { 
-        enabled: true, 
-        allowance: 15
-      },
-      yearlyGoal: {
-        target: 260,
-        positiveValues: ["Yes", "Minimal"]
-      },
-      fine: {
-        basis: "weekly",
-        amount: 100
-      },
-      color: "#ef4444" // Red for exercise
-    },
-    {
-      id: "2", 
-      name: "Reading",
-      possibleValues: ["Yes", "No", "Minimal", "Bare minimum"],
-      trackingRequirements: [
-        { value: "Yes", period: "weekly", frequency: 7 },
-        { value: "Bare minimum", period: "monthly", frequency: 4 }
-      ],
-      oocConfig: { 
-        enabled: true, 
-        allowance: 20
-      },
-      yearlyGoal: {
-        target: 300,
-        positiveValues: ["Yes", "Minimal", "Bare minimum"]
-      },
-      fine: {
-        basis: "weekly",
-        amount: 50
-      },
-      color: "#22c55e" // Green for reading
-    },
-    {
-      id: "3",
-      name: "Meditation",
-      possibleValues: ["Yes", "No", "Partial"],
-      trackingRequirements: [
-        { value: "Yes", period: "weekly", frequency: 4 }
-      ],
-      oocConfig: { enabled: false },
-      yearlyGoal: null,
-      fine: {
-        basis: "weekly", 
-        amount: 75
-      },
-      color: "#8b5cf6" // Purple for meditation
+  // Fetch habits from API
+  const { data: habits = [], isLoading: habitsLoading, refetch: refetchHabits } = useQuery({
+    queryKey: ["/api/habits"],
+    queryFn: async () => {
+      const response = await fetch("/api/habits");
+      if (!response.ok) throw new Error("Failed to fetch habits");
+      return response.json() as HabitDefinition[];
     }
-  ]);
+  });
 
+  // Habit mutations
+  const addHabitMutation = useMutation({
+    mutationFn: async (habitData: Omit<HabitDefinition, "id">) => {
+      console.log("Frontend sending habit data:", habitData);
+      const response = await apiRequest("POST", "/api/habits", habitData);
+      const result = await response.json();
+      console.log("Backend returned habit:", result);
+      return result;
+    },
+    onSuccess: () => {
+      refetchHabits();
+      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
+    }
+  });
+
+  const updateHabitMutation = useMutation({
+    mutationFn: async (habit: HabitDefinition) => {
+      const response = await apiRequest("PUT", `/api/habits/${habit.id}`, habit);
+      return response.json();
+    },
+    onSuccess: () => {
+      refetchHabits();
+      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
+    }
+  });
+
+  const deleteHabitMutation = useMutation({
+    mutationFn: async (habitId: string) => {
+      await apiRequest("DELETE", `/api/habits/${habitId}`);
+    },
+    onSuccess: () => {
+      refetchHabits();
+      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
+    }
+  });
+  
+  // Keep entries as local state for now (can be migrated to API later)
   const [entries, setEntries] = useState<JournalEntry[]>([
     {
       id: "1",
@@ -159,21 +144,14 @@ function JournalApp() {
   };
 
   const handleAddHabit = (habitData: Omit<HabitDefinition, "id">) => {
-    const newHabit: HabitDefinition = {
-      ...habitData,
-      id: Date.now().toString()
-    };
-    setHabits(prev => [...prev, newHabit]);
-    console.log("Added habit:", newHabit);
+    addHabitMutation.mutate(habitData);
   };
 
   const handleUpdateHabit = (updatedHabit: HabitDefinition) => {
-    setHabits(prev => prev.map(h => h.id === updatedHabit.id ? updatedHabit : h));
-    console.log("Updated habit:", updatedHabit);
+    updateHabitMutation.mutate(updatedHabit);
   };
 
   const handleDeleteHabit = (habitId: string) => {
-    setHabits(prev => prev.filter(h => h.id !== habitId));
     // Also remove habit values from all entries
     setEntries(prev => prev.map(entry => {
       const habitToDelete = habits.find(h => h.id === habitId);
@@ -183,7 +161,7 @@ function JournalApp() {
       }
       return entry;
     }));
-    console.log("Deleted habit:", habitId);
+    deleteHabitMutation.mutate(habitId);
   };
 
   const getCurrentEntry = () => {
@@ -198,6 +176,10 @@ function JournalApp() {
   const currentEntry = getCurrentEntry();
 
   const renderTabContent = () => {
+    if (habitsLoading) {
+      return <div className="text-center py-8">Loading...</div>;
+    }
+
     switch (activeTab) {
       case "entry":
         return (
