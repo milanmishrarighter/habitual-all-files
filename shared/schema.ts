@@ -21,6 +21,7 @@ export const habitDefinitions = pgTable("habit_definitions", {
   oocConfig: jsonb("ooc_config").$type<OOCConfig>().notNull().default({ enabled: false }),
   yearlyGoal: jsonb("yearly_goal").$type<YearlyGoal>(),
   fine: jsonb("fine").$type<FineConfig>(),
+  color: text("color").default("#3b82f6"), // Default blue color
 });
 
 // Fines payments table for tracking payment status

@@ -67,7 +67,14 @@ export default function HabitTrackerForm({ habits, entries, habitValues, onHabit
           return (
             <div key={habit.id} className="space-y-3 p-4 border rounded-md">
               <div className="flex items-center justify-between">
-                <h4 className="font-medium">{habit.name}</h4>
+                <div className="flex items-center gap-3">
+                  <div 
+                    className="w-4 h-4 rounded-full border border-border flex-shrink-0"
+                    style={{ backgroundColor: habit.color || "#3b82f6" }}
+                    data-testid={`habit-color-indicator-${habit.name.toLowerCase()}`}
+                  />
+                  <h4 className="font-medium">{habit.name}</h4>
+                </div>
                 {habit.oocConfig.enabled && (
                   <div className="flex items-center space-x-2">
                     <Label htmlFor={`ooc-${habit.id}`} className="text-sm">Out of Control Miss</Label>

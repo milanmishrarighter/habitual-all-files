@@ -25,7 +25,8 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
     trackingRequirements: [] as TrackingRequirement[],
     oocConfig: { enabled: false } as OOCConfig,
     yearlyGoal: undefined as YearlyGoal | undefined,
-    fine: undefined as FineConfig | undefined
+    fine: undefined as FineConfig | undefined,
+    color: "#3b82f6" // Default blue color
   });
   const [editingHabit, setEditingHabit] = useState<HabitDefinition | null>(null);
   const [newValue, setNewValue] = useState("");
@@ -61,7 +62,8 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
       trackingRequirements: newHabit.trackingRequirements,
       oocConfig: newHabit.oocConfig,
       yearlyGoal: showYearlyGoal && newHabit.yearlyGoal?.target ? newHabit.yearlyGoal : undefined,
-      fine: showFine && newHabit.fine?.amount ? newHabit.fine : undefined
+      fine: showFine && newHabit.fine?.amount ? newHabit.fine : undefined,
+      color: newHabit.color
     });
 
     setNewHabit({
@@ -70,7 +72,8 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
       trackingRequirements: [],
       oocConfig: { enabled: false },
       yearlyGoal: undefined,
-      fine: undefined
+      fine: undefined,
+      color: "#3b82f6"
     });
     setShowYearlyGoal(false);
     setShowFine(false);
@@ -184,6 +187,31 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
                   {value} ✕
                 </Badge>
               ))}
+            </div>
+          </div>
+
+          {/* Color Picker */}
+          <div className="space-y-2">
+            <Label htmlFor="habit-color">Habit Color</Label>
+            <div className="flex items-center gap-3">
+              <div 
+                className="w-10 h-10 rounded-md border-2 border-border cursor-pointer hover-elevate"
+                style={{ backgroundColor: newHabit.color }}
+                data-testid="color-preview"
+              />
+              <Input
+                id="habit-color"
+                type="color"
+                value={newHabit.color}
+                onChange={(e) => setNewHabit(prev => ({ ...prev, color: e.target.value }))}
+                className="w-16 h-10 p-1 border rounded-md cursor-pointer"
+                data-testid="input-habit-color"
+              />
+              <div className="flex-1">
+                <p className="text-sm text-muted-foreground">
+                  Choose a color to distinguish this habit in your entries and data views
+                </p>
+              </div>
             </div>
           </div>
 
@@ -491,7 +519,14 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
                 ) : (
                   <div className="flex items-center justify-between p-4 bg-card rounded-md border">
                     <div className="space-y-2">
-                      <h4 className="font-medium">{habit.name}</h4>
+                      <div className="flex items-center gap-3">
+                        <div 
+                          className="w-4 h-4 rounded-full border border-border flex-shrink-0"
+                          style={{ backgroundColor: habit.color || "#3b82f6" }}
+                          data-testid={`habit-color-${habit.name.toLowerCase()}`}
+                        />
+                        <h4 className="font-medium">{habit.name}</h4>
+                      </div>
                       <div className="flex flex-wrap gap-1">
                         {habit.possibleValues.map(value => (
                           <Badge key={value} variant="outline" className="text-xs">

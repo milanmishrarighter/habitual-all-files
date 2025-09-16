@@ -2,20 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-
-type JournalEntry = {
-  id: string;
-  date: string;
-  content: string;
-  habitValues: Record<string, string>;
-};
-
-type HabitDefinition = {
-  id: string;
-  name: string;
-  possibleValues: string[];
-  weeklyRequirement: string;
-};
+import type { HabitDefinition, JournalEntry } from "@shared/schema";
 
 type DataTableViewProps = {
   entries: JournalEntry[];
@@ -102,7 +89,14 @@ export default function DataTableView({ entries, habits, onEditEntry }: DataTabl
                             const value = entry.habitValues[habit.name] || "Not set";
                             return (
                               <div key={habit.name} className="flex items-center gap-2">
-                                <span className="text-sm">{habit.name}:</span>
+                                <div className="flex items-center gap-2">
+                                  <div 
+                                    className="w-3 h-3 rounded-full border border-border flex-shrink-0"
+                                    style={{ backgroundColor: habit.color || "#3b82f6" }}
+                                    data-testid={`data-habit-color-${habit.name.toLowerCase()}`}
+                                  />
+                                  <span className="text-sm">{habit.name}:</span>
+                                </div>
                                 <Badge
                                   variant={getHabitValueBadgeVariant(value)}
                                   data-testid={`badge-habit-${habit.name.toLowerCase().replace(/\s+/g, '-')}-${entry.id}`}

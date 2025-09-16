@@ -55,7 +55,8 @@ function JournalApp() {
       fine: {
         basis: "weekly",
         amount: 100
-      }
+      },
+      color: "#ef4444" // Red for exercise
     },
     {
       id: "2", 
@@ -76,7 +77,8 @@ function JournalApp() {
       fine: {
         basis: "weekly",
         amount: 50
-      }
+      },
+      color: "#22c55e" // Green for reading
     },
     {
       id: "3",
@@ -90,7 +92,8 @@ function JournalApp() {
       fine: {
         basis: "weekly", 
         amount: 75
-      }
+      },
+      color: "#8b5cf6" // Purple for meditation
     }
   ]);
 
