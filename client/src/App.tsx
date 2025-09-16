@@ -48,11 +48,8 @@ function JournalApp() {
   // Habit mutations
   const addHabitMutation = useMutation({
     mutationFn: async (habitData: Omit<HabitDefinition, "id">) => {
-      console.log("Frontend sending habit data:", habitData);
       const response = await apiRequest("POST", "/api/habits", habitData);
-      const result = await response.json();
-      console.log("Backend returned habit:", result);
-      return result;
+      return response.json();
     },
     onSuccess: () => {
       refetchHabits();

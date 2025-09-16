@@ -21,12 +21,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/habits", async (req, res) => {
     try {
-      console.log("Backend received habit data:", req.body);
       const newHabit = await storage.createHabit(req.body);
-      console.log("Backend created habit:", newHabit);
       res.status(201).json(newHabit);
     } catch (error) {
-      console.error("Error creating habit:", error);
       res.status(400).json({ error: "Invalid habit data" });
     }
   });

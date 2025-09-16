@@ -137,9 +137,7 @@ export class MemStorage implements IStorage {
   async createHabit(habit: Omit<HabitDefinition, "id">): Promise<HabitDefinition> {
     const id = randomUUID();
     const newHabit: HabitDefinition = { ...habit, id };
-    console.log("Storage creating habit with data:", newHabit);
     this.habits.set(id, newHabit);
-    console.log("Storage saved habit, current habits:", Array.from(this.habits.values()).map(h => ({ id: h.id, name: h.name, color: h.color })));
     return newHabit;
   }
 
