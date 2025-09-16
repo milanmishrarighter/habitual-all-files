@@ -77,7 +77,17 @@ export default function ChartsView({ entries, habits }: ChartsViewProps) {
     }).filter(goal => goal.hasGoal);
   };
 
-  // Calculate current streaks for each habit
+  // Helper function to get week start (Monday 00:00 in local time)
+  const getWeekStart = (date: Date): Date => {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is Sunday
+    const weekStart = new Date(d.setDate(diff));
+    weekStart.setHours(0, 0, 0, 0);
+    return weekStart;
+  };
+
+  // Calculate current streaks for each habit (week-wise)
   const getHabitStreaks = () => {
     return habits.map(habit => {
       if (!habit.yearlyGoal || !habit.yearlyGoal.positiveValues || habit.yearlyGoal.positiveValues.length === 0) {
@@ -89,59 +99,83 @@ export default function ChartsView({ entries, habits }: ChartsViewProps) {
         };
       }
 
-      // Create a map of entry dates for fast lookup using consistent date format
-      const entryMap = new Map<string, string>();
+      // Get weekly target from tracking requirements, default to 1
+      const weeklyRequirement = habit.trackingRequirements?.find(req => req.period === 'weekly');
+      const targetPerWeek = weeklyRequirement?.frequency || 1;
+
+      // Build week-wise positive count map
+      const weekCountMap = new Map<string, number>();
+      
       entries.forEach(entry => {
         const value = entry.habitValues[habit.name];
-        if (value) {
-          entryMap.set(entry.date, value); // Assuming entry.date is already in YYYY-MM-DD format
+        if (value && habit.yearlyGoal!.positiveValues.includes(value)) {
+          // Safe local date parsing to avoid UTC timezone issues
+          const [y, m, d] = entry.date.split('-').map(Number);
+          const entryDate = new Date(y, m - 1, d);
+          const weekStart = getWeekStart(entryDate);
+          const weekStartStr = formatLocalDate(weekStart);
+          
+          weekCountMap.set(weekStartStr, (weekCountMap.get(weekStartStr) || 0) + 1);
         }
       });
+
+      // Determine which weeks met the target (convert to Set for O(1) lookups)
+      const metWeeksArray = Array.from(weekCountMap.entries())
+        .filter(([_, count]) => count >= targetPerWeek)
+        .map(([weekStartStr, _]) => weekStartStr)
+        .sort();
+      const metWeeks = new Set(metWeeksArray);
 
       let currentStreak = 0;
       let longestStreak = 0;
 
-      // Calculate current streak (consecutive days from today backward)
+      // Calculate current streak (consecutive weeks from current week backward)
       const today = new Date();
+      let cursor = getWeekStart(today);
       let streakBroken = false;
       
-      for (let i = 0; i < 365 && !streakBroken; i++) {
-        const checkDate = new Date(today.getTime() - i * 24 * 60 * 60 * 1000);
-        const dateStr = formatLocalDate(checkDate);
+      for (let weekOffset = 0; weekOffset < 53 && !streakBroken; weekOffset++) {
+        const checkWeekStr = formatLocalDate(cursor);
         
-        const value = entryMap.get(dateStr);
-        const isPositive = value && habit.yearlyGoal!.positiveValues.includes(value);
-        
-        if (isPositive) {
+        if (metWeeks.has(checkWeekStr)) {
           currentStreak++;
         } else {
-          streakBroken = true; // Stop current streak on first non-positive day
+          streakBroken = true;
         }
+        
+        // Move to previous week using calendar arithmetic (DST-safe)
+        cursor = getWeekStart(new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 7));
       }
 
-      // Calculate longest streak by finding consecutive sequences
-      const allDates = Array.from(entryMap.keys()).sort();
-      let tempStreak = 0;
-      let lastDate: Date | null = null;
+      // Calculate longest streak by finding consecutive week sequences
+      if (metWeeksArray.length > 0) {
+        let tempStreak = 1;
+        let lastWeekStart: Date | null = null;
 
-      for (const dateStr of allDates) {
-        const currentDate = new Date(dateStr);
-        const value = entryMap.get(dateStr);
-        const isPositive = value && habit.yearlyGoal!.positiveValues.includes(value);
-
-        if (isPositive) {
-          if (lastDate === null || (currentDate.getTime() - lastDate.getTime()) === 24 * 60 * 60 * 1000) {
-            // Consecutive day
-            tempStreak++;
-            longestStreak = Math.max(longestStreak, tempStreak);
+        for (const weekStartStr of metWeeksArray) {
+          // Safe local date parsing for consistency
+          const [y, m, d] = weekStartStr.split('-').map(Number);
+          const currentWeekStart = new Date(y, m - 1, d);
+          
+          if (lastWeekStart !== null) {
+            // Check if this week is exactly 1 week after the last week (DST-safe)
+            const expectedNext = getWeekStart(new Date(lastWeekStart.getFullYear(), lastWeekStart.getMonth(), lastWeekStart.getDate() + 7));
+            const expectedNextStr = formatLocalDate(expectedNext);
+            
+            if (expectedNextStr === weekStartStr) {
+              // Consecutive week
+              tempStreak++;
+              longestStreak = Math.max(longestStreak, tempStreak);
+            } else {
+              // Gap found, restart streak
+              tempStreak = 1;
+            }
           } else {
-            // Gap found, restart streak
-            tempStreak = 1;
+            // First week
+            longestStreak = Math.max(longestStreak, tempStreak);
           }
-          lastDate = currentDate;
-        } else {
-          tempStreak = 0;
-          lastDate = null;
+          
+          lastWeekStart = currentWeekStart;
         }
       }
 
@@ -279,7 +313,7 @@ export default function ChartsView({ entries, habits }: ChartsViewProps) {
                   <div>
                     <h4 className="font-medium">{streak.habitName}</h4>
                     <p className="text-sm text-muted-foreground">
-                      Best streak: {streak.longestStreak} days
+                      Best streak: {streak.longestStreak} {streak.longestStreak === 1 ? 'week' : 'weeks'}
                     </p>
                   </div>
                 </div>
@@ -291,7 +325,7 @@ export default function ChartsView({ entries, habits }: ChartsViewProps) {
                     {streak.currentStreak}
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {streak.currentStreak === 1 ? 'day' : 'days'}
+                    {streak.currentStreak === 1 ? 'week' : 'weeks'}
                   </p>
                 </div>
               </div>
