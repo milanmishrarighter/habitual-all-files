@@ -118,8 +118,6 @@ export default function JournalEntryForm({
     <div className="space-y-6">
       <DatePicker selectedDate={selectedDate} onDateChange={onDateChange} />
       
-      <HabitWarnings habits={habits} entries={entries} />
-      
       <Card>
         <CardHeader>
           <CardTitle>Journal Entry</CardTitle>
@@ -161,6 +159,8 @@ export default function JournalEntryForm({
         }}
         selectedDate={selectedDate}
       />
+
+      <HabitWarnings habits={habits} entries={entries} />
 
       <Button 
         onClick={handleSubmit}
