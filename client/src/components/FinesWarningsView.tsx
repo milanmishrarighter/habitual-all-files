@@ -229,6 +229,55 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
 
   return (
     <div className="space-y-6">
+      {/* SECTION 1: Critical Alerts - FIRST */}
+      {missedHabits.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-destructive">🚨 Critical Alerts</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              These habits need immediate attention.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {missedHabits.map((habit) => (
+              <Alert key={habit.key} className="border-destructive">
+                <AlertDescription>
+                  <strong>{generateFineMessage(habit)}</strong> - You've completed {habit.percentage.toFixed(0)}% of your adjusted goal.
+                  {habit.fineAmount > 0 && (
+                    <span className="block mt-1 text-sm">Fine: ₹{habit.fineAmount}</span>
+                  )}
+                </AlertDescription>
+              </Alert>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* SECTION 2: Warnings - SECOND */}
+      {behindHabits.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-warning">⚠️ Warnings</CardTitle>
+            <p className="text-sm text-muted-foreground">
+              These habits are falling behind but can still be recovered.
+            </p>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {behindHabits.map((habit) => (
+              <Alert key={habit.key} className="border-warning">
+                <AlertDescription>
+                  {generateFineMessage(habit)} - You're at {habit.percentage.toFixed(0)}% of your adjusted goal.
+                  {habit.fineAmount > 0 && (
+                    <span className="block mt-1 text-sm">Potential fine: ₹{habit.fineAmount}</span>
+                  )}
+                </AlertDescription>
+              </Alert>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* SECTION 3: Weekly Habit Performance - THIRD */}
       <Card>
         <CardHeader>
           <CardTitle>Weekly Habit Performance</CardTitle>
@@ -271,7 +320,7 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
         </CardContent>
       </Card>
 
-      {/* Weekly Fines Section */}
+      {/* SECTION 4: Weekly Fines - FOURTH */}
       {weeklyFines.length > 0 && (
         <Card>
           <CardHeader>
@@ -284,7 +333,7 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
             {weeklyFines.map((week, index) => {
               const weekKey = new Date(week.weekStart).toISOString().split('T')[0];
               return (
-                <div key={weekKey} className="p-4 border rounded-md space-y-3">
+                <div key={weekKey} className={`p-4 border rounded-md space-y-3 ${week.paymentStatus === 'paid' ? 'bg-green-50 dark:bg-green-950 border-green-200 dark:border-green-800' : ''}`} data-testid={`fine-entry-${weekKey}`}>
                   <div className="flex items-center justify-between">
                     <div>
                       <h4 className="font-medium">
@@ -325,52 +374,7 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
         </Card>
       )}
 
-      {missedHabits.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-destructive">🚨 Critical Alerts</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              These habits need immediate attention.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {missedHabits.map((habit) => (
-              <Alert key={habit.key} className="border-destructive">
-                <AlertDescription>
-                  <strong>{generateFineMessage(habit)}</strong> - You've completed {habit.percentage.toFixed(0)}% of your adjusted goal.
-                  {habit.fineAmount > 0 && (
-                    <span className="block mt-1 text-sm">Fine: ₹{habit.fineAmount}</span>
-                  )}
-                </AlertDescription>
-              </Alert>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {behindHabits.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-warning">⚠️ Warnings</CardTitle>
-            <p className="text-sm text-muted-foreground">
-              These habits are falling behind but can still be recovered.
-            </p>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {behindHabits.map((habit) => (
-              <Alert key={habit.key} className="border-warning">
-                <AlertDescription>
-                  {generateFineMessage(habit)} - You're at {habit.percentage.toFixed(0)}% of your adjusted goal.
-                  {habit.fineAmount > 0 && (
-                    <span className="block mt-1 text-sm">Potential fine: ₹{habit.fineAmount}</span>
-                  )}
-                </AlertDescription>
-              </Alert>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
+      {/* SECTION 5: On Track Habits - SUCCESS SECTION */}
       {onTrackHabits.length > 0 && (
         <Card>
           <CardHeader>
