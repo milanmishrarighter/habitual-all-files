@@ -99,16 +99,10 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
         // Calculate out-of-control misses for this period
         const oocCount = getOOCCount(habit, entries, startDate, endDate);
         
-        // Get allowance for this period (only if OOC is enabled)
+        // Get allowance for this period (only if OOC is enabled and yearly period)
         let allowedOOC = 0;
-        if (habit.oocConfig.enabled && habit.oocConfig.allowance) {
-          if (req.period === "weekly") {
-            allowedOOC = habit.oocConfig.allowance.weekly || 0;
-          } else if (req.period === "monthly") {
-            allowedOOC = habit.oocConfig.allowance.monthly || 0;
-          } else if (req.period === "yearly") {
-            allowedOOC = habit.oocConfig.allowance.yearly || 0;
-          }
+        if (habit.oocConfig.enabled && habit.oocConfig.allowance && req.period === "yearly") {
+          allowedOOC = habit.oocConfig.allowance;
         }
         
         // Apply OOC reduction only up to the allowed amount
@@ -180,11 +174,9 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
 
           const oocCount = getOOCCount(habit, entries, weekStart, weekEnd);
           
-          // Apply allowance cap for weekly fine calculations
+          // Apply allowance cap for weekly fine calculations (no OOC reduction for weekly since allowance is yearly only)
           let allowedOOC = 0;
-          if (habit.oocConfig.enabled && habit.oocConfig.allowance?.weekly) {
-            allowedOOC = habit.oocConfig.allowance.weekly;
-          }
+          // Since allowance is yearly only, no reduction for weekly fines
           const appliedOOC = Math.min(oocCount, allowedOOC);
           const adjustedRequired = Math.max(0, req.frequency - appliedOOC);
           const deficit = Math.max(0, adjustedRequired - completedCount);

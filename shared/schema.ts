@@ -68,11 +68,7 @@ export type TrackingRequirement = {
 // Out of Control miss configuration
 export type OOCConfig = {
   enabled: boolean;
-  allowance?: {
-    weekly?: number;
-    monthly?: number;
-    yearly?: number;
-  };
+  allowance?: number; // yearly allowance only
 };
 
 // Yearly goal configuration

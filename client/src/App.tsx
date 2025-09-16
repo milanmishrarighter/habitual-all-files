@@ -46,7 +46,7 @@ function JournalApp() {
       ],
       oocConfig: { 
         enabled: true, 
-        allowance: { weekly: 1, monthly: 3, yearly: 15 }
+        allowance: 15
       },
       yearlyGoal: {
         target: 260,
@@ -67,7 +67,7 @@ function JournalApp() {
       ],
       oocConfig: { 
         enabled: true, 
-        allowance: { weekly: 2, monthly: 5, yearly: 20 }
+        allowance: 20
       },
       yearlyGoal: {
         target: 300,
@@ -86,6 +86,7 @@ function JournalApp() {
         { value: "Yes", period: "weekly", frequency: 4 }
       ],
       oocConfig: { enabled: false },
+      yearlyGoal: null,
       fine: {
         basis: "weekly", 
         amount: 75
@@ -145,7 +146,7 @@ function JournalApp() {
         id: Date.now().toString(),
         date: entryData.date,
         content: entryData.content,
-        emoji: entryData.emoji,
+        emoji: entryData.emoji || null,
         habitValues: entryData.habitValues
       };
       setEntries(prev => [newEntry, ...prev].sort((a, b) => b.date.localeCompare(a.date)));

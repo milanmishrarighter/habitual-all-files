@@ -208,70 +208,24 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
                   <p className="text-sm text-muted-foreground">
                     Configure allowances for out-of-control misses (sickness, emergencies, etc.)
                   </p>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <Label htmlFor="ooc-weekly">Weekly Allowance</Label>
-                      <Input
-                        id="ooc-weekly"
-                        type="number"
-                        min="0"
-                        placeholder="0"
-                        value={newHabit.oocConfig.allowance?.weekly || ""}
-                        onChange={(e) => setNewHabit(prev => ({
-                          ...prev,
-                          oocConfig: {
-                            ...prev.oocConfig,
-                            allowance: {
-                              ...prev.oocConfig.allowance,
-                              weekly: parseInt(e.target.value) || undefined
-                            }
-                          }
-                        }))}
-                        data-testid="input-ooc-weekly"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="ooc-monthly">Monthly Allowance</Label>
-                      <Input
-                        id="ooc-monthly"
-                        type="number"
-                        min="0"
-                        placeholder="0"
-                        value={newHabit.oocConfig.allowance?.monthly || ""}
-                        onChange={(e) => setNewHabit(prev => ({
-                          ...prev,
-                          oocConfig: {
-                            ...prev.oocConfig,
-                            allowance: {
-                              ...prev.oocConfig.allowance,
-                              monthly: parseInt(e.target.value) || undefined
-                            }
-                          }
-                        }))}
-                        data-testid="input-ooc-monthly"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="ooc-yearly">Yearly Allowance</Label>
-                      <Input
-                        id="ooc-yearly"
-                        type="number"
-                        min="0"
-                        placeholder="0"
-                        value={newHabit.oocConfig.allowance?.yearly || ""}
-                        onChange={(e) => setNewHabit(prev => ({
-                          ...prev,
-                          oocConfig: {
-                            ...prev.oocConfig,
-                            allowance: {
-                              ...prev.oocConfig.allowance,
-                              yearly: parseInt(e.target.value) || undefined
-                            }
-                          }
-                        }))}
-                        data-testid="input-ooc-yearly"
-                      />
-                    </div>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="ooc-yearly">Yearly Allowance</Label>
+                    <Input
+                      id="ooc-yearly"
+                      type="number"
+                      min="0"
+                      placeholder="0"
+                      value={newHabit.oocConfig.allowance || ""}
+                      onChange={(e) => setNewHabit(prev => ({
+                        ...prev,
+                        oocConfig: {
+                          ...prev.oocConfig,
+                          allowance: parseInt(e.target.value) || undefined
+                        }
+                      }))}
+                      className="w-20"
+                      data-testid="input-ooc-yearly"
+                    />
                   </div>
                 </div>
               )}
@@ -558,7 +512,7 @@ export default function SettingsView({ habits, onAddHabit, onUpdateHabit, onDele
                         
                         {habit.oocConfig.enabled && (
                           <p className="text-xs text-muted-foreground">
-                            Out of Control: {habit.oocConfig.allowance?.weekly || 0} weekly, {habit.oocConfig.allowance?.monthly || 0} monthly, {habit.oocConfig.allowance?.yearly || 0} yearly
+                            Out of Control: {habit.oocConfig.allowance || 0} yearly allowance
                           </p>
                         )}
                         

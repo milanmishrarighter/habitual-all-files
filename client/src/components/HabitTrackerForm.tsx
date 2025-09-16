@@ -61,13 +61,8 @@ export default function HabitTrackerForm({ habits, entries, habitValues, onHabit
           const currentValue = habitValues[habit.name] || "";
           
           // Calculate remaining OOC allowances
-          const weeklyOOCUsed = getOOCCount(habit, entries, "weekly", selectedDate);
-          const monthlyOOCUsed = getOOCCount(habit, entries, "monthly", selectedDate);
           const yearlyOOCUsed = getOOCCount(habit, entries, "yearly", selectedDate);
-          
-          const weeklyRemaining = Math.max(0, (habit.oocConfig.allowance?.weekly || 0) - weeklyOOCUsed);
-          const monthlyRemaining = Math.max(0, (habit.oocConfig.allowance?.monthly || 0) - monthlyOOCUsed);
-          const yearlyRemaining = Math.max(0, (habit.oocConfig.allowance?.yearly || 0) - yearlyOOCUsed);
+          const yearlyRemaining = Math.max(0, (habit.oocConfig.allowance || 0) - yearlyOOCUsed);
 
           return (
             <div key={habit.id} className="space-y-3 p-4 border rounded-md">
@@ -93,21 +88,9 @@ export default function HabitTrackerForm({ habits, entries, habitValues, onHabit
                   </p>
                   {habit.oocConfig.allowance && (
                     <div className="flex gap-2 flex-wrap">
-                      {habit.oocConfig.allowance.weekly && (
-                        <Badge variant={weeklyRemaining > 0 ? "secondary" : "destructive"}>
-                          Weekly: {weeklyRemaining}/{habit.oocConfig.allowance.weekly} left
-                        </Badge>
-                      )}
-                      {habit.oocConfig.allowance.monthly && (
-                        <Badge variant={monthlyRemaining > 0 ? "secondary" : "destructive"}>
-                          Monthly: {monthlyRemaining}/{habit.oocConfig.allowance.monthly} left
-                        </Badge>
-                      )}
-                      {habit.oocConfig.allowance.yearly && (
-                        <Badge variant={yearlyRemaining > 0 ? "secondary" : "destructive"}>
-                          Yearly: {yearlyRemaining}/{habit.oocConfig.allowance.yearly} left
-                        </Badge>
-                      )}
+                      <Badge variant={yearlyRemaining > 0 ? "secondary" : "destructive"}>
+                        Yearly: {yearlyRemaining}/{habit.oocConfig.allowance} left
+                      </Badge>
                     </div>
                   )}
                 </div>
