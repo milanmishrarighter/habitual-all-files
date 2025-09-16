@@ -18,6 +18,20 @@ export const habitDefinitions = pgTable("habit_definitions", {
   name: text("name").notNull().unique(),
   possibleValues: text("possible_values").array().notNull(),
   trackingRequirements: jsonb("tracking_requirements").$type<TrackingRequirement[]>().notNull().default([]),
+  oocConfig: jsonb("ooc_config").$type<OOCConfig>().notNull().default({ enabled: false }),
+  yearlyGoal: jsonb("yearly_goal").$type<YearlyGoal>(),
+  fine: jsonb("fine").$type<FineConfig>(),
+});
+
+// Fines payments table for tracking payment status
+export const finesPayments = pgTable("fines_payments", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  period: text("period", { enum: ["weekly", "yearly"] }).notNull(),
+  periodKey: text("period_key").notNull(), // ISO week start or year
+  amount: integer("amount").notNull(), // amount in rupees
+  status: text("status", { enum: ["paid", "unpaid"] }).notNull().default("unpaid"),
+  paidAt: text("paid_at"),
+  breakdown: jsonb("breakdown").$type<Record<string, number>>(), // habit -> fine amount
 });
 
 // Zod schemas for validation
@@ -31,6 +45,12 @@ export const insertHabitDefinitionSchema = createInsertSchema(habitDefinitions).
 
 export const updateHabitDefinitionSchema = createInsertSchema(habitDefinitions);
 
+export const insertFinesPaymentSchema = createInsertSchema(finesPayments).omit({
+  id: true,
+});
+
+export const updateFinesPaymentSchema = createInsertSchema(finesPayments);
+
 // Tracking requirement type for flexible habit monitoring
 export type TrackingRequirement = {
   value: string; // which value to track (e.g., "Yes", "Minimal")
@@ -39,11 +59,35 @@ export type TrackingRequirement = {
   description?: string; // optional description
 };
 
+// Out of Control miss configuration
+export type OOCConfig = {
+  enabled: boolean;
+  allowance?: {
+    weekly?: number;
+    monthly?: number;
+    yearly?: number;
+  };
+};
+
+// Yearly goal configuration
+export type YearlyGoal = {
+  target: number;
+  positiveValues: string[]; // which values count as positive
+};
+
+// Fine configuration
+export type FineConfig = {
+  basis: "weekly" | "yearly";
+  amount: number; // amount in rupees
+};
+
 // Types
 export type InsertJournalEntry = z.infer<typeof insertJournalEntrySchema>;
 export type JournalEntry = typeof journalEntries.$inferSelect;
 export type InsertHabitDefinition = z.infer<typeof insertHabitDefinitionSchema>;
 export type HabitDefinition = typeof habitDefinitions.$inferSelect;
+export type InsertFinesPayment = z.infer<typeof insertFinesPaymentSchema>;
+export type FinesPayment = typeof finesPayments.$inferSelect;
 
 // Frontend-only types for the app state
 export type HabitValue = {
