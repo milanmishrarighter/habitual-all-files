@@ -8,42 +8,8 @@ import { Separator } from "@/components/ui/separator";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import type { HabitDefinition, TrackingRequirement, OOCConfig, YearlyGoal, FineConfig } from "@shared/schema";
 
-type TrackingRequirement = {
-  value: string;
-  period: "weekly" | "monthly" | "yearly";
-  frequency: number;
-  description?: string;
-};
-
-type OOCConfig = {
-  enabled: boolean;
-  allowance?: {
-    weekly?: number;
-    monthly?: number;
-    yearly?: number;
-  };
-};
-
-type YearlyGoal = {
-  target: number;
-  positiveValues: string[];
-};
-
-type FineConfig = {
-  basis: "weekly" | "yearly";
-  amount: number;
-};
-
-type HabitDefinition = {
-  id: string;
-  name: string;
-  possibleValues: string[];
-  trackingRequirements: TrackingRequirement[];
-  oocConfig: OOCConfig;
-  yearlyGoal?: YearlyGoal;
-  fine?: FineConfig;
-};
 
 type SettingsViewProps = {
   habits: HabitDefinition[];

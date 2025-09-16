@@ -12,50 +12,8 @@ import DataTableView from "./components/DataTableView";
 import FinesWarningsView from "./components/FinesWarningsView";
 import SettingsView from "./components/SettingsView";
 import ChartsView from "./components/ChartsView";
+import type { HabitDefinition, JournalEntry } from "@shared/schema";
 
-type TrackingRequirement = {
-  value: string;
-  period: "weekly" | "monthly" | "yearly";
-  frequency: number;
-  description?: string;
-};
-
-type OOCConfig = {
-  enabled: boolean;
-  allowance?: {
-    weekly?: number;
-    monthly?: number;
-    yearly?: number;
-  };
-};
-
-type YearlyGoal = {
-  target: number;
-  positiveValues: string[];
-};
-
-type FineConfig = {
-  basis: "weekly" | "yearly";
-  amount: number;
-};
-
-type HabitDefinition = {
-  id: string;
-  name: string;
-  possibleValues: string[];
-  trackingRequirements: TrackingRequirement[];
-  oocConfig: OOCConfig;
-  yearlyGoal?: YearlyGoal;
-  fine?: FineConfig;
-};
-
-type JournalEntry = {
-  id: string;
-  date: string;
-  content: string;
-  emoji?: string;
-  habitValues: Record<string, string>;
-};
 
 function ThemeToggle() {
   const { theme, setTheme } = useTheme();

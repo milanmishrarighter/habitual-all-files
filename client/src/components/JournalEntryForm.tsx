@@ -7,28 +7,8 @@ import DatePicker from "./DatePicker";
 import HabitTrackerForm from "./HabitTrackerForm";
 import EmojiSelector from "./EmojiSelector";
 import HabitWarnings from "./HabitWarnings";
+import type { HabitDefinition, JournalEntry } from "@shared/schema";
 
-type TrackingRequirement = {
-  value: string;
-  period: "weekly" | "monthly" | "yearly";
-  frequency: number;
-  description?: string;
-};
-
-type HabitDefinition = {
-  id: string;
-  name: string;
-  possibleValues: string[];
-  trackingRequirements: TrackingRequirement[];
-};
-
-type JournalEntry = {
-  id: string;
-  date: string;
-  content: string;
-  emoji?: string;
-  habitValues: Record<string, string>;
-};
 
 type JournalEntryFormProps = {
   selectedDate: string;
@@ -115,13 +95,15 @@ export default function JournalEntryForm({
 
       <HabitTrackerForm 
         habits={habits}
+        entries={entries}
         habitValues={habitValues}
-        onHabitValueChange={(habitName, value) => {
+        onHabitChange={(habitName, value) => {
           setHabitValues(prev => ({
             ...prev,
             [habitName]: value
           }));
         }}
+        selectedDate={selectedDate}
       />
 
       <Button 

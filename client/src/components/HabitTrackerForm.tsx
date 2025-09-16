@@ -4,50 +4,8 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import type { HabitDefinition, JournalEntry } from "@shared/schema";
 
-type TrackingRequirement = {
-  value: string;
-  period: "weekly" | "monthly" | "yearly";
-  frequency: number;
-  description?: string;
-};
-
-type OOCConfig = {
-  enabled: boolean;
-  allowance?: {
-    weekly?: number;
-    monthly?: number;
-    yearly?: number;
-  };
-};
-
-type YearlyGoal = {
-  target: number;
-  positiveValues: string[];
-};
-
-type FineConfig = {
-  basis: "weekly" | "yearly";
-  amount: number;
-};
-
-type HabitDefinition = {
-  id: string;
-  name: string;
-  possibleValues: string[];
-  trackingRequirements: TrackingRequirement[];
-  oocConfig: OOCConfig;
-  yearlyGoal?: YearlyGoal;
-  fine?: FineConfig;
-};
-
-type JournalEntry = {
-  id: string;
-  date: string;
-  content: string;
-  emoji?: string;
-  habitValues: Record<string, string>;
-};
 
 type HabitTrackerFormProps = {
   habits: HabitDefinition[];
@@ -71,10 +29,10 @@ const getOOCCount = (habit: HabitDefinition, entries: JournalEntry[], period: "w
     startDate = new Date(today.getFullYear(), 0, 1);
   }
 
-  return entries.filter(entry => {
+  return entries?.filter(entry => {
     const entryDate = new Date(entry.date);
     return entryDate >= startDate && entryDate <= today && entry.habitValues[habit.name] === "Out of Control";
-  }).length;
+  }).length || 0;
 };
 
 export default function HabitTrackerForm({ habits, entries, habitValues, onHabitChange, selectedDate }: HabitTrackerFormProps) {
@@ -180,12 +138,12 @@ export default function HabitTrackerForm({ habits, entries, habitValues, onHabit
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span>Yearly Goal Progress</span>
                     <span>
-                      {entries.filter(entry => {
+                      {entries?.filter(entry => {
                         const entryDate = new Date(entry.date);
                         const currentYear = new Date().getFullYear();
                         return entryDate.getFullYear() === currentYear && 
                                habit.yearlyGoal?.positiveValues.includes(entry.habitValues[habit.name] || "");
-                      }).length} / {habit.yearlyGoal.target}
+                      }).length || 0} / {habit.yearlyGoal.target}
                     </span>
                   </div>
                 </div>

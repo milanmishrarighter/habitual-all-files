@@ -1,27 +1,7 @@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import type { HabitDefinition, JournalEntry } from "@shared/schema";
 
-type TrackingRequirement = {
-  value: string;
-  period: "weekly" | "monthly" | "yearly";
-  frequency: number;
-  description?: string;
-};
-
-type HabitDefinition = {
-  id: string;
-  name: string;
-  possibleValues: string[];
-  trackingRequirements: TrackingRequirement[];
-};
-
-type JournalEntry = {
-  id: string;
-  date: string;
-  content: string;
-  emoji?: string;
-  habitValues: Record<string, string>;
-};
 
 type HabitWarning = {
   habitName: string;

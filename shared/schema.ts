@@ -8,7 +8,7 @@ export const journalEntries = pgTable("journal_entries", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   date: date("date").notNull().unique(),
   content: text("content").notNull(),
-  emoji: text("emoji"),
+  emoji: text("emoji").default(""),
   habitValues: jsonb("habit_values").$type<Record<string, string>>().notNull().default({}),
 });
 
