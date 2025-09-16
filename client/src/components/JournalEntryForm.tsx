@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { AlertCircle } from "lucide-react";
 import DatePicker from "./DatePicker";
 import HabitTrackerForm from "./HabitTrackerForm";
 import EmojiSelector from "./EmojiSelector";
@@ -37,6 +39,7 @@ export default function JournalEntryForm({
   const [habitValues, setHabitValues] = useState<Record<string, string>>(initialHabitValues);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showOverwriteDialog, setShowOverwriteDialog] = useState(false);
+  const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [pendingEntry, setPendingEntry] = useState<{
     date: string;
     content: string;
@@ -45,9 +48,58 @@ export default function JournalEntryForm({
   } | null>(null);
   const [capturedExistingEntry, setCapturedExistingEntry] = useState<JournalEntry | null>(null);
 
-  const handleSubmit = async () => {
+  // Clear validation errors when values change
+  const clearValidationErrors = () => {
+    if (validationErrors.length > 0) {
+      setValidationErrors([]);
+    }
+  };
+
+  const validateForm = (): string[] => {
+    const errors: string[] = [];
+    
+    // Check journal content
     if (!journalContent.trim()) {
-      alert("Please write something in your journal entry!");
+      errors.push("Journal content is required. Please write something in your journal entry.");
+    }
+    
+    // Check emoji selection
+    if (!selectedEmoji.trim()) {
+      errors.push("Emoji selection is required. Please choose an emoji that represents your day.");
+    }
+    
+    // Check habit values
+    const missingHabits: string[] = [];
+    for (const habit of habits) {
+      const value = habitValues[habit.name];
+      if (!value || value === "Not set" || value.trim() === "") {
+        missingHabits.push(habit.name);
+      }
+    }
+    
+    if (missingHabits.length > 0) {
+      if (missingHabits.length === 1) {
+        errors.push(`Please select a value for the habit: ${missingHabits[0]}.`);
+      } else {
+        errors.push(`Please select values for the following habits: ${missingHabits.join(", ")}.`);
+      }
+    }
+    
+    return errors;
+  };
+
+  const isFormValid = (): boolean => {
+    return validateForm().length === 0;
+  };
+
+  const handleSubmit = async () => {
+    // Clear previous validation errors
+    setValidationErrors([]);
+    
+    // Validate the form
+    const errors = validateForm();
+    if (errors.length > 0) {
+      setValidationErrors(errors);
       return;
     }
 
@@ -118,6 +170,25 @@ export default function JournalEntryForm({
     <div className="space-y-6">
       <DatePicker selectedDate={selectedDate} onDateChange={onDateChange} />
       
+      {/* Validation Errors */}
+      {validationErrors.length > 0 && (
+        <Alert variant="destructive" data-testid="alert-validation-errors">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <div className="space-y-2">
+              <div className="font-medium">Please fix the following issues:</div>
+              <ul className="list-disc pl-5 space-y-1">
+                {validationErrors.map((error, index) => (
+                  <li key={index} className="text-sm">
+                    {error}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </AlertDescription>
+        </Alert>
+      )}
+      
       <Card>
         <CardHeader>
           <CardTitle>Journal Entry</CardTitle>
@@ -133,7 +204,10 @@ export default function JournalEntryForm({
                 id="journal-content"
                 placeholder="Dear journal, today..."
                 value={journalContent}
-                onChange={(e) => setJournalContent(e.target.value)}
+                onChange={(e) => {
+                  setJournalContent(e.target.value);
+                  clearValidationErrors();
+                }}
                 className="min-h-40 resize-none"
                 data-testid="textarea-journal-content"
               />
@@ -141,7 +215,10 @@ export default function JournalEntryForm({
             
             <EmojiSelector
               selectedEmoji={selectedEmoji}
-              onEmojiSelect={setSelectedEmoji}
+              onEmojiSelect={(emoji) => {
+                setSelectedEmoji(emoji);
+                clearValidationErrors();
+              }}
             />
           </div>
         </CardContent>
@@ -156,6 +233,7 @@ export default function JournalEntryForm({
             ...prev,
             [habitName]: value
           }));
+          clearValidationErrors();
         }}
         selectedDate={selectedDate}
       />
@@ -164,12 +242,12 @@ export default function JournalEntryForm({
 
       <Button 
         onClick={handleSubmit}
-        disabled={isSubmitting}
+        disabled={isSubmitting || !isFormValid()}
         size="lg"
         className="w-full"
         data-testid="button-submit-entry"
       >
-        {isSubmitting ? "Saving..." : "Save Entry"}
+        {isSubmitting ? "Saving..." : !isFormValid() ? "Complete Required Fields" : "Save Entry"}
       </Button>
 
       {/* Overwrite Confirmation Dialog */}
