@@ -31,6 +31,7 @@ type WeeklyHabitStatus = {
   required: number;
   percentage: number;
   status: "on-track" | "behind" | "missed";
+  key?: string;
 };
 
 type FinesWarningsViewProps = {
@@ -81,7 +82,8 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
           completed: completedCount,
           required: req.frequency,
           percentage: Math.min(percentage, 100),
-          status
+          status,
+          key: `${habit.id}-${req.value}-${req.period}-${req.frequency}` // Add unique key
         });
       });
     });
@@ -110,7 +112,7 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
         </CardHeader>
         <CardContent className="space-y-4">
           {weeklyStatus.map((habit) => (
-            <div key={habit.habitName} className="space-y-2">
+            <div key={habit.key || habit.habitName} className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="font-medium">{habit.habitName}</span>
                 <Badge variant={
@@ -139,7 +141,7 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
           </CardHeader>
           <CardContent className="space-y-3">
             {missedHabits.map((habit) => (
-              <Alert key={habit.habitName} className="border-destructive">
+              <Alert key={habit.key || habit.habitName} className="border-destructive">
                 <AlertDescription>
                   <strong>{generateFineMessage(habit)}</strong> - You've only completed {habit.percentage.toFixed(0)}% of your weekly goal.
                 </AlertDescription>
@@ -159,7 +161,7 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
           </CardHeader>
           <CardContent className="space-y-3">
             {behindHabits.map((habit) => (
-              <Alert key={habit.habitName} className="border-warning">
+              <Alert key={habit.key || habit.habitName} className="border-warning">
                 <AlertDescription>
                   {generateFineMessage(habit)} - You're at {habit.percentage.toFixed(0)}% of your weekly goal.
                 </AlertDescription>
@@ -179,7 +181,7 @@ export default function FinesWarningsView({ habits, entries }: FinesWarningsView
           </CardHeader>
           <CardContent className="space-y-2">
             {onTrackHabits.map((habit) => (
-              <div key={habit.habitName} className="flex items-center justify-between p-2 bg-success/10 rounded-md">
+              <div key={habit.key || habit.habitName} className="flex items-center justify-between p-2 bg-success/10 rounded-md">
                 <span>{habit.habitName}</span>
                 <Badge variant="default">{habit.percentage.toFixed(0)}% Complete</Badge>
               </div>
