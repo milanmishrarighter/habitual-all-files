@@ -4,7 +4,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { queryClient, apiRequest } from "./lib/queryClient";
-import { sheetsHabitsApi, sheetsEntriesApi } from "./lib/sheetsApi";
 import { ThemeProvider, useTheme } from "./components/ThemeProvider";
 
 import TabNavigation from "./components/TabNavigation";
@@ -36,34 +35,46 @@ function JournalApp() {
   const [activeTab, setActiveTab] = useState("entry");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   
-  // Fetch habits from Google Sheets
+  // Fetch habits from API
   const { data: habits = [], isLoading: habitsLoading, refetch: refetchHabits } = useQuery({
-    queryKey: ["sheets-habits"],
-    queryFn: () => sheetsHabitsApi.getAll()
+    queryKey: ["/api/habits"],
+    queryFn: async () => {
+      const response = await fetch("/api/habits");
+      if (!response.ok) throw new Error("Failed to fetch habits");
+      return response.json();
+    }
   });
 
   // Habit mutations
   const addHabitMutation = useMutation({
-    mutationFn: (habitData: Omit<HabitDefinition, "id">) => sheetsHabitsApi.create(habitData),
+    mutationFn: async (habitData: Omit<HabitDefinition, "id">) => {
+      const response = await apiRequest("POST", "/api/habits", habitData);
+      return response.json();
+    },
     onSuccess: () => {
       refetchHabits();
-      queryClient.invalidateQueries({ queryKey: ["sheets-habits"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
     }
   });
 
   const updateHabitMutation = useMutation({
-    mutationFn: (habit: HabitDefinition) => sheetsHabitsApi.update(habit),
+    mutationFn: async (habit: HabitDefinition) => {
+      const response = await apiRequest("PUT", `/api/habits/${habit.id}`, habit);
+      return response.json();
+    },
     onSuccess: () => {
       refetchHabits();
-      queryClient.invalidateQueries({ queryKey: ["sheets-habits"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
     }
   });
 
   const deleteHabitMutation = useMutation({
-    mutationFn: (habitId: string) => sheetsHabitsApi.delete(habitId),
+    mutationFn: async (habitId: string) => {
+      await apiRequest("DELETE", `/api/habits/${habitId}`);
+    },
     onSuccess: () => {
       refetchHabits();
-      queryClient.invalidateQueries({ queryKey: ["sheets-habits"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
     }
   });
   
@@ -140,7 +151,7 @@ function JournalApp() {
   const handleDeleteHabit = (habitId: string) => {
     // Also remove habit values from all entries
     setEntries(prev => prev.map(entry => {
-      const habitToDelete = habits.find(h => h.id === habitId);
+      const habitToDelete = habits.find((h: HabitDefinition) => h.id === habitId);
       if (habitToDelete) {
         const { [habitToDelete.name]: _, ...remainingHabitValues } = entry.habitValues;
         return { ...entry, habitValues: remainingHabitValues };
