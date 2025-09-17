@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { queryClient, apiRequest } from "./lib/queryClient";
+import { sheetsHabitsApi, sheetsEntriesApi } from "./lib/sheetsApi";
 import { ThemeProvider, useTheme } from "./components/ThemeProvider";
 
 import TabNavigation from "./components/TabNavigation";
@@ -35,46 +36,34 @@ function JournalApp() {
   const [activeTab, setActiveTab] = useState("entry");
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   
-  // Fetch habits from API
+  // Fetch habits from Google Sheets
   const { data: habits = [], isLoading: habitsLoading, refetch: refetchHabits } = useQuery({
-    queryKey: ["/api/habits"],
-    queryFn: async () => {
-      const response = await fetch("/api/habits");
-      if (!response.ok) throw new Error("Failed to fetch habits");
-      return response.json();
-    }
+    queryKey: ["sheets-habits"],
+    queryFn: () => sheetsHabitsApi.getAll()
   });
 
   // Habit mutations
   const addHabitMutation = useMutation({
-    mutationFn: async (habitData: Omit<HabitDefinition, "id">) => {
-      const response = await apiRequest("POST", "/api/habits", habitData);
-      return response.json();
-    },
+    mutationFn: (habitData: Omit<HabitDefinition, "id">) => sheetsHabitsApi.create(habitData),
     onSuccess: () => {
       refetchHabits();
-      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
+      queryClient.invalidateQueries({ queryKey: ["sheets-habits"] });
     }
   });
 
   const updateHabitMutation = useMutation({
-    mutationFn: async (habit: HabitDefinition) => {
-      const response = await apiRequest("PUT", `/api/habits/${habit.id}`, habit);
-      return response.json();
-    },
+    mutationFn: (habit: HabitDefinition) => sheetsHabitsApi.update(habit),
     onSuccess: () => {
       refetchHabits();
-      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
+      queryClient.invalidateQueries({ queryKey: ["sheets-habits"] });
     }
   });
 
   const deleteHabitMutation = useMutation({
-    mutationFn: async (habitId: string) => {
-      await apiRequest("DELETE", `/api/habits/${habitId}`);
-    },
+    mutationFn: (habitId: string) => sheetsHabitsApi.delete(habitId),
     onSuccess: () => {
       refetchHabits();
-      queryClient.invalidateQueries({ queryKey: ["/api/habits"] });
+      queryClient.invalidateQueries({ queryKey: ["sheets-habits"] });
     }
   });
   
