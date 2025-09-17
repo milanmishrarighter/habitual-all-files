@@ -1,6 +1,6 @@
 // Google Sheets API Integration
 // Replace YOUR_GOOGLE_APPS_SCRIPT_URL with the URL you copied from Google Apps Script
-const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycbzcdFZkbWC5M76qB1kopk4Zt_wxJEDZwmn6Stay_7hfyhvSaIyLUyB32rtrQA33gQJU/exec
+const SHEETS_API_URL = 'https://script.google.com/macros/s/AKfycby_AcaVlw4zWwFhLhKi1D5byBwgST3_fKSC67n2FkqBhWc29lerjUT8T-YkfJPB8O-5/exec';
 
 export const sheetsApiRequest = async (action: string, data?: any) => {
   try {
