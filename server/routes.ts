@@ -2,6 +2,33 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 
+// Google Sheets sync function
+async function syncToGoogleSheets(data: any) {
+  const webAppUrl = process.env.GOOGLE_SHEETS_WEBAPP_URL;
+  if (!webAppUrl) {
+    console.log("Google Sheets integration not configured");
+    return;
+  }
+
+  try {
+    const response = await fetch(webAppUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data)
+    });
+
+    if (response.ok) {
+      console.log("Data synced to Google Sheets successfully");
+    } else {
+      console.error("Failed to sync to Google Sheets:", response.status, await response.text());
+    }
+  } catch (error) {
+    console.error("Error syncing to Google Sheets:", error);
+  }
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   // put application routes here
   // prefix all routes with /api
@@ -22,6 +49,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/habits", async (req, res) => {
     try {
       const newHabit = await storage.createHabit(req.body);
+      // Sync to Google Sheets
+      await syncToGoogleSheets({ type: 'habit', action: 'create', data: newHabit });
       res.status(201).json(newHabit);
     } catch (error) {
       res.status(400).json({ error: "Invalid habit data" });
@@ -60,6 +89,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/entries", async (req, res) => {
     try {
       const newEntry = await storage.createEntry(req.body);
+      // Sync to Google Sheets
+      await syncToGoogleSheets({ type: 'entry', action: 'create', data: newEntry });
       res.status(201).json(newEntry);
     } catch (error) {
       res.status(400).json({ error: "Invalid entry data" });
